@@ -68,18 +68,18 @@
     />
     <meta name="framer-html-plugin" content="disable" />
     <link
-      href="https://framerusercontent.com/images/VRr5oPbK8EC2e8xlsQcVIsS47c.png"
+      href="https://algofly.ai/favicon.ico"
       rel="icon"
-      media="(prefers-color-scheme: light)"
+      type="image/x-icon"
     />
     <link
-      href="https://framerusercontent.com/images/vqNg8mNroPNlpAOMAK02feK2gc.png"
+      href="https://algofly.ai/favicon.ico"
       rel="icon"
-      media="(prefers-color-scheme: dark)"
+      type="image/x-icon"
     />
     <link
       rel="apple-touch-icon"
-      href="https://framerusercontent.com/images/crQk5UzfRd9W9n54FdrUY2WUTU.png"
+      href="https://algofly.ai/favicon.ico"
     />
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -26786,14 +26786,49 @@
           kIF0ETtgRuNBoRKEFRcc3j8TKc: thirdMeetTheCouplePhotoUrl,
           cxldxuk5ae7V1ezs4LEAeu06bQ: fourthMeetTheCouplePhotoUrl,
         };
+        const mapIconImageSelector =
+          'img[src*="FMx33N0QNZEN9o98413jFSazlw.png"]';
+        const mapTextSelector =
+          '[data-framer-name="Click to open the map"][data-framer-component-type="RichTextContainer"]';
+        const rsvpTextValue = "Click the link to RSVP";
+        const rsvpIconImageSelector =
+          'img[src*="GUNxHDQlW7tXOiQkxIgQNaqyQVw.png"]';
+        const instagramTextValue = "Click the link to open Instagram";
+        const instagramIconImageSelector =
+          'img[src*="gdmN2dDmg0szS1jwXPJFJZ0xsIE.png"]';
         const countdownTarget = new Date("2026-03-29T00:00:00+05:30");
         let countdownIntervalStarted = false;
+        let hydrationObserverStarted = false;
+        let hydrationSyncQueued = false;
+        const setAttributeIfChanged = (node, name, value) => {
+          if (node.getAttribute(name) !== value) {
+            node.setAttribute(name, value);
+          }
+        };
+        const setStyleIfChanged = (node, name, value) => {
+          if (node.style[name] !== value) {
+            node.style[name] = value;
+          }
+        };
         const setText = (selector, value) => {
           document.querySelectorAll(selector).forEach((node) => {
             if (node.textContent?.trim() !== value) {
               node.textContent = value;
             }
           });
+        };
+        const applyExternalLinkAttrs = (node, url, label) => {
+          setAttributeIfChanged(node, "href", url);
+          setAttributeIfChanged(node, "target", "_blank");
+          setAttributeIfChanged(node, "rel", "noopener");
+          if (label) {
+            setAttributeIfChanged(node, "aria-label", label);
+            setAttributeIfChanged(node, "title", label);
+          }
+          setStyleIfChanged(node, "cursor", "pointer");
+          setStyleIfChanged(node, "touchAction", "manipulation");
+          setStyleIfChanged(node, "webkitTapHighlightColor", "transparent");
+          setStyleIfChanged(node, "textDecoration", "none");
         };
         const replaceExactText = (from, to) => {
           document.querySelectorAll(".framer-text").forEach((node) => {
@@ -26802,39 +26837,183 @@
             }
           });
         };
-        const syncRouteLinks = () => {
-          document.querySelectorAll("a.framer-text").forEach((node) => {
-            if (node.textContent?.trim() === "See the route") {
-              node.setAttribute("href", routeUrl);
-              node.setAttribute("target", "_blank");
-              node.setAttribute("rel", "noopener");
+        const replaceTextIncludes = (from, to) => {
+          document.querySelectorAll(".framer-text").forEach((node) => {
+            if (node.textContent?.includes(from)) {
+              node.textContent = node.textContent.replaceAll(from, to);
             }
           });
         };
-        const syncMapIconLinks = () => {
-          document
-            .querySelectorAll(
-              'a:has(img[src*="FMx33N0QNZEN9o98413jFSazlw.png"])'
-            )
-            .forEach((node) => {
-              node.setAttribute("href", routeUrl);
-              node.setAttribute("target", "_blank");
-              node.setAttribute("rel", "noopener");
-            });
+        const replaceDataFramerName = (from, to) => {
+          document.querySelectorAll(`[data-framer-name="${from}"]`).forEach((node) => {
+            setAttributeIfChanged(node, "data-framer-name", to);
+          });
+        };
+        const syncRouteLinks = () => {
+          document.querySelectorAll("a.framer-text").forEach((node) => {
+            if (node.textContent?.trim() === "See the route") {
+              applyExternalLinkAttrs(node, routeUrl);
+            }
+          });
+        };
+        const convertNodeToAnchor = (node, url, label) => {
+          if (!node || node.tagName === "A") {
+            if (node?.tagName === "A") {
+              applyExternalLinkAttrs(node, url, label);
+            }
+            return node;
+          }
 
+          const anchor = document.createElement("a");
+          Array.from(node.attributes).forEach((attribute) => {
+            anchor.setAttribute(attribute.name, attribute.value);
+          });
+          applyExternalLinkAttrs(anchor, url, label);
+          while (node.firstChild) {
+            anchor.appendChild(node.firstChild);
+          }
+          node.replaceWith(anchor);
+          return anchor;
+        };
+        const syncIconLinks = ({ imageSelector, href, label, anchorSelectors = [], wrapperSelectors = [] }) => {
+          document.querySelectorAll(`a:has(${imageSelector})`).forEach((node) => {
+            applyExternalLinkAttrs(node, href, label);
+          });
+
+          anchorSelectors.forEach((selector) => {
+            document.querySelectorAll(selector).forEach((node) => {
+              const linkNode =
+                node.tagName === "A" ? node : convertNodeToAnchor(node, href, label);
+              applyExternalLinkAttrs(linkNode, href, label);
+            });
+          });
+
+          wrapperSelectors.forEach((selector) => {
+            document.querySelectorAll(selector).forEach((node) => {
+              const linkNode = convertNodeToAnchor(node, href, label);
+              setStyleIfChanged(linkNode, "display", "block");
+            });
+          });
+
+          document.querySelectorAll(imageSelector).forEach((node) => {
+            setStyleIfChanged(node, "pointerEvents", "none");
+            setAttributeIfChanged(node, "draggable", "false");
+          });
+        };
+        const syncMapIconLinks = () => {
+          syncIconLinks({
+            imageSelector: mapIconImageSelector,
+            href: routeUrl,
+            label: "Open location in Google Maps",
+            anchorSelectors: [
+              `.framer-e2j74m a:has(${mapIconImageSelector})`,
+              `a.framer-okxxtm:has(${mapIconImageSelector})`,
+            ],
+            wrapperSelectors: [`.framer-affitz:has(${mapIconImageSelector})`],
+          });
+        };
+        const syncMapTextLinks = () => {
+          document.querySelectorAll(mapTextSelector).forEach((node) => {
+            const linkNode = convertNodeToAnchor(
+              node,
+              routeUrl,
+              "Open location in Google Maps"
+            );
+            setStyleIfChanged(linkNode, "display", "block");
+            setStyleIfChanged(linkNode, "position", "relative");
+            setStyleIfChanged(linkNode, "zIndex", "6");
+          });
+        };
+        const syncTextLinksByValue = (textValue, href, label) => {
           document
-            .querySelectorAll('.framer-affitz:has(img[src*="FMx33N0QNZEN9o98413jFSazlw.png"])')
+            .querySelectorAll('[data-framer-component-type="RichTextContainer"]')
             .forEach((node) => {
-              node.style.cursor = "pointer";
-              node.setAttribute("role", "link");
-              node.setAttribute("tabindex", "0");
-              node.onclick = () => window.open(routeUrl, "_blank", "noopener");
-              node.onkeydown = (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  window.open(routeUrl, "_blank", "noopener");
-                }
-              };
+              if (node.textContent?.trim() !== textValue) {
+                return;
+              }
+
+              const linkNode = convertNodeToAnchor(node, href, label);
+              setStyleIfChanged(linkNode, "display", "block");
+              setStyleIfChanged(linkNode, "position", "relative");
+              setStyleIfChanged(linkNode, "zIndex", "6");
+            });
+        };
+        const syncMapCtaLayering = () => {
+          document
+            .querySelectorAll(".framer-UPjzv.framer-v-1rpqnfo")
+            .forEach((node) => {
+              node
+                .querySelectorAll(".framer-1lf3cb8, .framer-cerns0")
+                .forEach((layer) => {
+                  setStyleIfChanged(layer, "pointerEvents", "none");
+                  setStyleIfChanged(layer, "userSelect", "none");
+                });
+
+              node.querySelectorAll(".framer-e2j74m").forEach((layer) => {
+                setStyleIfChanged(layer, "pointerEvents", "auto");
+                setStyleIfChanged(layer, "position", "absolute");
+                setStyleIfChanged(layer, "zIndex", "8");
+              });
+
+              node
+                .querySelectorAll(".framer-e2j74m a, .framer-e2j74m [role='link']")
+                .forEach((link) => {
+                  setStyleIfChanged(link, "pointerEvents", "auto");
+                  setStyleIfChanged(link, "position", "relative");
+                  setStyleIfChanged(link, "zIndex", "9");
+                });
+            });
+        };
+        const syncRsvpCtaLayering = () => {
+          document
+            .querySelectorAll(".framer-KZI34.framer-v-1bow8se")
+            .forEach((node) => {
+              node
+                .querySelectorAll(".framer-lh7shp, .framer-j9782a")
+                .forEach((layer) => {
+                  setStyleIfChanged(layer, "pointerEvents", "none");
+                  setStyleIfChanged(layer, "userSelect", "none");
+                });
+
+              node.querySelectorAll(".framer-1xft30i").forEach((layer) => {
+                setStyleIfChanged(layer, "pointerEvents", "auto");
+                setStyleIfChanged(layer, "position", "absolute");
+                setStyleIfChanged(layer, "zIndex", "8");
+              });
+
+              node
+                .querySelectorAll(".framer-1xft30i a, .framer-1xft30i [role='link']")
+                .forEach((link) => {
+                  setStyleIfChanged(link, "pointerEvents", "auto");
+                  setStyleIfChanged(link, "position", "relative");
+                  setStyleIfChanged(link, "zIndex", "9");
+                });
+            });
+        };
+        const syncInstagramCtaLayering = () => {
+          document
+            .querySelectorAll(".framer-i4223.framer-v-1wihn1x")
+            .forEach((node) => {
+              node
+                .querySelectorAll(".framer-1o38f4i, .framer-1qbtx1q")
+                .forEach((layer) => {
+                  setStyleIfChanged(layer, "pointerEvents", "none");
+                  setStyleIfChanged(layer, "userSelect", "none");
+                });
+
+              node.querySelectorAll(".framer-6m5jsz").forEach((layer) => {
+                setStyleIfChanged(layer, "pointerEvents", "auto");
+                setStyleIfChanged(layer, "position", "absolute");
+                setStyleIfChanged(layer, "zIndex", "8");
+              });
+
+              node
+                .querySelectorAll(".framer-6m5jsz a, .framer-6m5jsz [role='link']")
+                .forEach((link) => {
+                  setStyleIfChanged(link, "pointerEvents", "auto");
+                  setStyleIfChanged(link, "position", "relative");
+                  setStyleIfChanged(link, "zIndex", "9");
+                });
             });
         };
         const syncWhatsAppLinks = () => {
@@ -26843,24 +27022,36 @@
               node.getAttribute("href")?.includes("91XXXXXXXXXX") ||
               node.getAttribute("href")?.includes("wa.me/")
             ) {
-              node.setAttribute("href", whatsappUrl);
-              node.setAttribute("target", "_blank");
-              node.setAttribute("rel", "noopener");
+              applyExternalLinkAttrs(node, whatsappUrl);
             }
           });
 
-          document.querySelectorAll("a.framer-1jq6d6d").forEach((node) => {
-            node.setAttribute("href", whatsappUrl);
-            node.setAttribute("target", "_blank");
-            node.setAttribute("rel", "noopener");
+          syncIconLinks({
+            imageSelector: rsvpIconImageSelector,
+            href: whatsappUrl,
+            label: "Open RSVP on WhatsApp",
+            anchorSelectors: ["a.framer-1jq6d6d"],
           });
+          syncTextLinksByValue(
+            rsvpTextValue,
+            whatsappUrl,
+            "Open RSVP on WhatsApp"
+          );
+          syncRsvpCtaLayering();
         };
         const syncInstagramLinks = () => {
-          document.querySelectorAll("a.framer-1yqo92c").forEach((node) => {
-            node.setAttribute("href", instagramUrl);
-            node.setAttribute("target", "_blank");
-            node.setAttribute("rel", "noopener");
+          syncIconLinks({
+            imageSelector: instagramIconImageSelector,
+            href: instagramUrl,
+            label: "Open Instagram profile",
+            anchorSelectors: ["a.framer-1yqo92c"],
           });
+          syncTextLinksByValue(
+            instagramTextValue,
+            instagramUrl,
+            "Open Instagram profile"
+          );
+          syncInstagramCtaLayering();
         };
         const syncMeetTheCouplePhotos = () => {
           document.querySelectorAll("img").forEach((node) => {
@@ -26908,6 +27099,53 @@
             window.setTimeout(syncInvitationCopy, delay);
           });
         };
+        const queueHydrationSafeSync = () => {
+          if (hydrationSyncQueued) {
+            return;
+          }
+
+          hydrationSyncQueued = true;
+          window.requestAnimationFrame(() => {
+            hydrationSyncQueued = false;
+            syncInvitationCopy();
+          });
+        };
+        const startHydrationObserver = () => {
+          if (hydrationObserverStarted || !document.body) {
+            return;
+          }
+
+          hydrationObserverStarted = true;
+          const observer = new MutationObserver((mutations) => {
+            const shouldResync = mutations.some((mutation) => {
+              if (mutation.type === "childList") {
+                return mutation.addedNodes.length > 0 || mutation.removedNodes.length > 0;
+              }
+
+              return (
+                mutation.type === "attributes" &&
+                mutation.target instanceof Element &&
+                (
+                  mutation.target.matches(".framer-text") ||
+                  mutation.target.matches("a") ||
+                  mutation.target.matches("img") ||
+                  mutation.target.classList.contains("framer-affitz")
+                )
+              );
+            });
+
+            if (shouldResync) {
+              queueHydrationSafeSync();
+            }
+          });
+
+          observer.observe(document.body, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ["href", "src", "srcset", "style", "class"],
+          });
+        };
 
         const syncInvitationCopy = () => {
           if (document.title !== invitationTitle) {
@@ -26950,12 +27188,16 @@
             "We recommend the nearby lodge called Amba Valley near the venue for the staff members",
             "We have arrangements for staff and other people at venue"
           );
+          replaceTextIncludes("#BadriKiDulhania", "#NitinKiDulhania");
+          replaceDataFramerName("#BadriKiDulhania", "#NitinKiDulhania");
           replaceExactText(
             "Mittal family is excited that you are able to join us in celebrating what we hope will be one of the happiest days of our lives.",
             "Rai family is excited that you are able to join us in celebrating what we hope will be one of the happiest days of our lives."
           );
           syncRouteLinks();
+          syncMapTextLinks();
           syncMapIconLinks();
+          syncMapCtaLayering();
           syncWhatsAppLinks();
           syncInstagramLinks();
           syncMeetTheCouplePhotos();
@@ -26963,6 +27205,7 @@
         };
 
         syncInvitationCopy();
+        startHydrationObserver();
         window.addEventListener("load", syncInvitationCopy);
         scheduleHydrationSyncs();
       })();
